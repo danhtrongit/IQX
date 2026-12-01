@@ -10,7 +10,12 @@ server {
     include %home%/%user%/conf/web/%domain%/nginx.forcessl.conf*;
 
     client_max_body_size 510m;
-    if ($host = admin.iqx.vn) { return 301 https://iqx.vn/admin; }
+    # admin.iqx.vn redirects to /admin, except ACME http-01 challenges so the
+    # shared Let's Encrypt cert (iqx.vn, www, admin) can renew.
+    set $iqx_admin_redirect 0;
+    if ($host = admin.iqx.vn) { set $iqx_admin_redirect 1; }
+    if ($request_uri ~ "^/\.well-known/acme-challenge/") { set $iqx_admin_redirect 0; }
+    if ($iqx_admin_redirect = 1) { return 301 https://iqx.vn/admin; }
     root /srv/iqx-v2/current/frontend/dist;
     index index.html;
 
